@@ -41,6 +41,10 @@ npx nwabap upload --help
 |---------------------|---------|-------------|
 | conn_server         |         | SAP host
 | conn_user           |         | SAP user
+| auth_mode           | `basic` | Authentication mode. Use `cookie` to reuse browser SSO cookies instead of SAP credentials.
+| cookie_header       |         | Cookie header to send with each request when `auth_mode` is `cookie`.
+| cookies             |         | Object with cookie name/value pairs when `auth_mode` is `cookie`.
+| cookie_file         |         | Optional Netscape cookie file to import when `auth_mode` is `cookie`.
 | conn_client         |         | Optional parameter to specify the client (transferred as sap-client URL parameter). In case the option is not specified the default client is used if specified.
 | conn_usestrictssl   | `true`  | SSL mode handling. In case of self signed certificates the useStrictSSL mode option can be set to false to allow an upload of files.
 | base                |         | Base dir
@@ -71,6 +75,69 @@ It is possible to use a configuration file. If this file exists in the project r
 ```
 NOTE: command line arguments are ordered to be mapped after the configuration file. This means that the command line arguments override individual configuration file attributes.
 
+## SSO Authentication via Browser Cookies
+
+Some SAP landscapes require browser-based single sign-on instead of SAP technical credentials. In that case, set `auth_mode` to `cookie` and provide either a complete `cookie_header` string or a `cookies` object in the configuration file. The uploader will send those cookies with every ADT request and will skip Basic Authentication.
+
+### Step 1
+
+Authenticate normally in the browser with one of the SAP entry points you already use:
+
+- SAP GUI for HTML
+- SAP Fiori Launchpad
+- SAP Build Work Zone
+- SAP Enterprise Portal
+
+### Step 2
+
+Open the browser developer tools and inspect the request cookies for the SAP host.
+
+### Step 3
+
+Copy the authentication cookies you need. Typical examples include:
+
+- MYSAPSSO2
+- SAP_SESSIONID*
+
+### Step 4
+
+Add the cookies to the uploader configuration.
+
+Using a cookie header:
+
+```
+{
+    "base": "./dist",
+    "conn_server": "https://sap.company.com",
+    "auth_mode": "cookie",
+    "cookie_header": "MYSAPSSO2=value1; SAP_SESSIONID_ABC_100=value2",
+    "abap_package": "$TMP",
+    "abap_bsp": "ZZ_UI5_COOKIE",
+    "abap_bsp_text": "UI5 upload with browser SSO cookies"
+}
+```
+
+Using a cookies object:
+
+```
+{
+    "base": "./dist",
+    "conn_server": "https://sap.company.com",
+    "auth_mode": "cookie",
+    "cookies": {
+        "MYSAPSSO2": "value1",
+        "SAP_SESSIONID_ABC_100": "value2"
+    },
+    "abap_package": "$TMP",
+    "abap_bsp": "ZZ_UI5_COOKIE",
+    "abap_bsp_text": "UI5 upload with browser SSO cookies"
+}
+```
+
+Security warning: treat browser authentication cookies like credentials. Protect them with the same care as usernames and passwords, avoid committing them to source control, and rotate them when access should be revoked.
+
+If you export cookies with a browser extension, the uploader can also read common Netscape-style cookie files via `cookie_file`.
+
 ### Examples
 #### Upload to $TMP package
 ```
@@ -92,6 +159,11 @@ npx nwabap upload --base ./dist --conn_server http://myserver:8000 --conn_user u
 #### Different .nwabaprc location/file
 ```
 npx nwabap upload ... --nwabaprc ./config/.nwabaprc2
+```
+
+#### Browser SSO cookies
+```
+npx nwabap upload --nwabaprc ./config/.nwabaprc.cookie
 ```
 
 ## Release History

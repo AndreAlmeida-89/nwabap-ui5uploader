@@ -1,0 +1,10 @@
+{
+  "base": "./dist",
+  "conn_server": "https://sap.company.com",
+  "auth_mode": "cookie",
+  "cookie_header": "MYSAPSSO2=value1; SAP_SESSIONID_ABC_100=value2",
+  "abap_package": "$TMP",
+  "abap_bsp": "ZZ_UI5_COOKIE",
+  "abap_bsp_text": "UI5 upload with browser SSO cookies",
+  "abap_language": "EN"
+}

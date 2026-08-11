@@ -1,3 +1,8 @@
+## Unreleased
+
+- Added optional cookie-based SSO authentication for browser session reuse.
+- Added cookie authentication validation, masking, documentation, and tests.
+
 ## 1.2.0
 
 - Added support for files_start_with_dot

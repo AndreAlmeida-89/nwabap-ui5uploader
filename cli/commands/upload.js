@@ -3,6 +3,7 @@ const program = require('commander');
 const colors = require('ansi-colors');
 const fs = require('fs');
 const FileStore = require('../../lib/filestore');
+const auth = require('../../lib/auth');
 const git = require('../../lib/git');
 const glob = require('fast-glob');
 
@@ -13,6 +14,9 @@ function UploadCommand() {
         .option("--conn_server <conn_server>", "SAP host")
         .option("--conn_user <conn_user>", "SAP user")
         .option("--conn_password <conn_password>", "SAP password")
+        .option("--auth_mode <auth_mode>", "Authentication mode. Supported values: basic, cookie.")
+        .option("--cookie_header <cookie_header>", "Cookie header to send with each request when auth_mode is cookie.")
+        .option("--cookie_file <cookie_file>", "Optional Netscape cookie file to import when auth_mode is cookie.")
         .option("--conn_client <conn_client>", "Optional parameter to specify the client (transferred as sap-client URL parameter). In case the option is not specified the default client is used if specified.")
         .option("--conn_usestrictssl <conn_usestrictssl>", "Default: true. SSL mode handling. In case of self signed certificates the useStrictSSL mode option can be set to false to allow an upload of files.")
         .option("--base <base>", "Base dir")
@@ -32,6 +36,9 @@ function UploadCommand() {
                 conn_server: "",
                 conn_user: "",
                 conn_password: "",
+                auth_mode: "basic",
+                cookie_header: "",
+                cookie_file: "",
                 conn_client: "",
                 conn_usestrictssl: true,
                 base: "",
@@ -62,6 +69,8 @@ function UploadCommand() {
                 }
             });
 
+            options.auth_mode = auth.normalizeAuthMode(options.auth_mode);
+
             // Validation
             const validation = {
                 errors: [],
@@ -73,8 +82,14 @@ function UploadCommand() {
                 validation.errors.push('Define both the base dir and files.');
             }
 
-            if (!options.conn_user || !options.conn_password) {
-                validation.errors.push('Define both a username and password.');
+            auth.validateAuthOptions(options).forEach(msg => {
+                validation.errors.push(msg);
+            });
+
+            if (auth.isCookieAuth(options)) {
+                auth.getCookieAuthInformation().forEach(msg => {
+                    validation.information.push(msg);
+                });
             }
 
             if (!options.abap_package || !options.abap_bsp || !options.abap_bsp_text) {
@@ -153,7 +168,9 @@ function UploadCommand() {
                     client: options.conn_client,
                     useStrictSSL: options.conn_usestrictssl
                 },
-                auth: {
+                auth_mode: options.auth_mode,
+                cookie_header: auth.isCookieAuth(options) ? auth.resolveCookieHeader(options) : null,
+                auth: auth.isCookieAuth(options) ? undefined : {
                     user: options.conn_user,
                     pwd: options.conn_password
                 },
